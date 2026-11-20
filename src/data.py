@@ -226,6 +226,39 @@ def get_imbalanced_dataloader(
         num_workers=num_workers
     )
 
+def get_mobilenet_blurred_testloader(
+    batch_size=128,
+    data_dir="./data",
+    num_workers=0,
+    sigma=1.0
+):
+    transform = transforms.Compose([
+        transforms.Resize((96, 96)),
+        transforms.GaussianBlur(
+            kernel_size=5,
+            sigma=sigma
+        ),
+        transforms.ToTensor(),
+        transforms.Normalize(
+            (0.485, 0.456, 0.406),
+            (0.229, 0.224, 0.225)
+        )
+    ])
+
+    dataset = datasets.CIFAR10(
+        root=data_dir,
+        train=False,
+        download=False,
+        transform=transform
+    )
+
+    return DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers
+    )
+
 
 if __name__ == "__main__":
     train_loader, test_loader = get_dataloaders()
