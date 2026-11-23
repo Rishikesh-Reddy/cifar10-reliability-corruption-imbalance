@@ -13,9 +13,10 @@ def train_imbalanced(
     epochs=10,
     batch_size=128,
     lr=0.001,
-    num_workers=0
+    num_workers=0,
+    seed=42
 ):
-    set_seed(42)
+    set_seed(seed)
     device = torch.device(
         "cuda" if torch.cuda.is_available()
         else "mps" if torch.backends.mps.is_available()
@@ -83,10 +84,10 @@ def train_imbalanced(
 
     torch.save(
         model.state_dict(),
-        "results/baseline_cnn_imbalanced.pth"
+        f"results/baseline_cnn_imbalanced_seed{seed}.pth"
     )
 
-    print("Model saved to results/baseline_cnn_imbalanced.pth")
+    print(f"Model saved to results/baseline_cnn_imbalanced_seed{seed}.pth")
 
 
 if __name__ == "__main__":
@@ -96,6 +97,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=128)
     parser.add_argument("--lr", type=float, default=0.001)
     parser.add_argument("--num-workers", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=42)
 
     args = parser.parse_args()
 
@@ -103,5 +105,6 @@ if __name__ == "__main__":
         epochs=args.epochs,
         batch_size=args.batch_size,
         lr=args.lr,
-        num_workers=args.num_workers
+        num_workers=args.num_workers,
+        seed=args.seed
     )

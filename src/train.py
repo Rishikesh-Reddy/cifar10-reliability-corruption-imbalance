@@ -39,12 +39,13 @@ def evaluate(model, loader, device):
 
 
 def train_model(
-        epochs=10,
-        batch_size=128,
-        learning_rate=0.001,
-        num_workers=0
-    ):
-    set_seed(42)
+    epochs=10,
+    batch_size=128,
+    learning_rate=0.001,
+    num_workers=0,
+    seed=42
+):
+    set_seed(seed)
     device = torch.device(
         "cuda" if torch.cuda.is_available()
         else "mps" if torch.backends.mps.is_available()
@@ -104,9 +105,12 @@ def train_model(
             f"Test Acc: {test_accuracy:.2f}%"
         )
 
-    torch.save(model.state_dict(), "results/baseline_cnn.pth")
+    torch.save(
+        model.state_dict(),
+        f"results/baseline_cnn_seed{seed}.pth"
+    )
 
-    print("Model saved to results/baseline_cnn.pth")
+    print(f"Model saved to results/baseline_cnn_seed{seed}.pth")
 
 
 if __name__ == "__main__":
@@ -136,11 +140,18 @@ if __name__ == "__main__":
         default=0
     )
 
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42
+    )
+
     args = parser.parse_args()
 
     train_model(
         epochs=args.epochs,
         batch_size=args.batch_size,
         learning_rate=args.lr,
-        num_workers=args.num_workers
+        num_workers=args.num_workers,
+        seed=args.seed
     )
