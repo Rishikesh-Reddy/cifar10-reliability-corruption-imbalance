@@ -1,0 +1,16 @@
+experiment,model,condition,severity,accuracy,macro_f1
+Clean,Baseline CNN,Clean,0.0,76.18,0.7608
+Clean,MobileNetV2,Clean,0.0,77.34,0.7739
+Class Imbalance,Baseline CNN,Imbalanced Training,0.2,64.08,0.6377
+Gaussian Noise,Baseline CNN,Noise,0.05,66.29,
+Gaussian Noise,Baseline CNN,Noise,0.1,44.41,
+Gaussian Noise,Baseline CNN,Noise,0.2,15.42,
+Gaussian Noise,MobileNetV2,Noise,0.05,13.05,
+Gaussian Noise,MobileNetV2,Noise,0.1,10.12,
+Gaussian Noise,MobileNetV2,Noise,0.2,10.01,
+Gaussian Blur,Baseline CNN,Blur,0.5,71.65,
+Gaussian Blur,Baseline CNN,Blur,1.0,46.86,
+Gaussian Blur,Baseline CNN,Blur,1.5,36.7,
+Gaussian Blur,MobileNetV2,Blur,0.5,71.66,
+Gaussian Blur,MobileNetV2,Blur,1.0,50.14,
+Gaussian Blur,MobileNetV2,Blur,1.5,44.59,
