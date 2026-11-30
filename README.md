@@ -2,7 +2,7 @@
 
 This project evaluates the reliability of deep learning image classifiers when test images are corrupted and when the training data is class-imbalanced.
 
-The experiments compare a baseline convolutional neural network trained from scratch with a MobileNetV2 model using transfer learning. Reliability is evaluated using clean test accuracy, Macro F1, Gaussian noise, Gaussian blur, class imbalance, per-class accuracy, confusion matrices, multi-seed experiments, and qualitative failure examples.
+The experiments compare a baseline convolutional neural network trained from scratch with a MobileNetV2 model using transfer learning. Reliability is evaluated using clean test accuracy, Macro F1, Gaussian noise, Gaussian blur, class imbalance, per-class accuracy, confusion matrices, multi-seed experiments, qualitative failure examples, and a class-weighted loss countermeasure.
 
 ## Dataset
 
@@ -58,6 +58,7 @@ The final project includes:
 - Macro F1 evaluation
 - Confusion matrices
 - Three-seed reliability analysis
+- Class-weighted loss countermeasure for imbalanced training
 - Qualitative corruption failure examples
 
 ## Final Results
@@ -138,6 +139,8 @@ All five reduced-frequency classes showed lower accuracy after imbalanced traini
 
 The largest drops occurred for dog, frog, horse, ship, and truck, while several majority classes improved.
 
+This behavior suggests that imbalanced training shifts the model's decision behavior toward the majority classes rather than reducing performance uniformly across all classes.
+
 ![Balanced vs Imbalanced Accuracy](results/balanced_vs_imbalanced.png)
 
 ## Confusion Matrix Analysis
@@ -156,7 +159,7 @@ For example, the imbalanced model frequently predicts minority-class dog images 
 
 ## Multi-Seed Reliability Analysis
 
-To determine whether the class-imbalance result was caused by a single training run, the baseline and imbalanced CNN models were trained using three random seeds:
+To determine whether the class-imbalance result was caused by a single training run, the balanced and imbalanced CNN models were trained using three random seeds:
 
 - 42
 - 123
@@ -169,6 +172,56 @@ To determine whether the class-imbalance result was caused by a single training 
 
 The approximately 11 percentage-point performance gap remained across the three runs, showing that the reduction caused by class imbalance was consistent across seeds.
 
+## Class-Weighted Imbalance Countermeasure
+
+To test a practical response to class imbalance, the same baseline CNN was trained on the imbalanced dataset using class-weighted cross-entropy.
+
+The training distribution remained unchanged:
+
+- Classes 0-4: 5,000 training samples each
+- Classes 5-9: 1,000 training samples each
+
+The only change was the loss function.
+
+Inverse-frequency weighting was used so that classification errors on the underrepresented classes contributed more strongly during optimization.
+
+The weighted model was trained using the same three seeds:
+
+- 42
+- 123
+- 2026
+
+### Countermeasure Results
+
+| Training Setup | Mean Accuracy | Std. Dev. | Mean Macro F1 |
+|---|---:|---:|---:|
+| Ordinary Imbalanced CNN | 64.77% | 0.71% | 0.6396 |
+| Weighted Imbalanced CNN | 67.34% | 0.10% | 0.6708 |
+
+Class-weighted training improved mean test accuracy by approximately **2.58 percentage points** and increased mean Macro F1 from **0.6396 to 0.6708**.
+
+### Minority-Class Recovery
+
+Mean per-class accuracy across the three seeds:
+
+| Class | Ordinary Imbalanced | Weighted Imbalanced |
+|---|---:|---:|
+| dog | 17.03% | 60.00% |
+| frog | 60.83% | 79.80% |
+| horse | 49.33% | 72.97% |
+| ship | 55.53% | 76.63% |
+| truck | 64.00% | 73.17% |
+
+All five reduced-frequency classes improved under class-weighted training.
+
+The strongest recovery occurred for dog, whose mean accuracy increased from 17.03% to 60.00%.
+
+However, this improvement came with a tradeoff. Several majority classes lost accuracy under class weighting, particularly cat and deer.
+
+Therefore, class-weighted cross-entropy partially mitigates the class-imbalance problem, but it does not solve the problem without cost. Instead, it redistributes model performance toward the underrepresented classes.
+
+![Class-Weighted Imbalance Countermeasure](results/countermeasure_per_class.png)
+
 ## Qualitative Failure Analysis
 
 The project also examines examples where the baseline CNN correctly classifies a clean image but changes its prediction after Gaussian noise is applied.
@@ -179,17 +232,21 @@ These examples provide a visual interpretation of the quantitative robustness re
 
 ## Main Findings
 
-The final experiments produced four main observations:
+The final experiments produced five main findings:
 
 1. The baseline CNN and MobileNetV2 achieve similar clean CIFAR-10 performance, with MobileNetV2 obtaining slightly higher accuracy and Macro F1.
 
-2. Similar clean-data accuracy does not imply similar corruption robustness. MobileNetV2 is extremely sensitive to Gaussian noise under the current setup, while the baseline CNN degrades more gradually.
+2. Similar clean-data accuracy does not imply similar corruption robustness. Under the current setup, MobileNetV2 is substantially more sensitive to Gaussian noise while the baseline CNN degrades more gradually.
 
 3. Robustness depends on corruption type. MobileNetV2 performs slightly better than the baseline CNN under stronger Gaussian blur despite performing much worse under Gaussian noise.
 
-4. Class imbalance produces a large and repeatable reduction in overall performance and disproportionately harms the classes with fewer training samples.
+4. Class imbalance produces a large and repeatable reduction in overall performance and disproportionately harms the classes with fewer training samples. Several majority classes improve, showing that imbalanced training changes the model's decision behavior rather than reducing every class uniformly.
+
+5. Class-weighted cross-entropy partially mitigates the imbalance problem. Mean accuracy increases from 64.77% to 67.34% and Macro F1 increases from 0.6396 to 0.6708. All five minority classes improve, although several majority classes lose accuracy.
 
 These results demonstrate that clean test accuracy alone is not sufficient for evaluating model reliability.
+
+They also show that reliability countermeasures should be evaluated with class-level metrics because improving performance for one group of classes can introduce tradeoffs elsewhere.
 
 ## Installation
 
@@ -219,19 +276,47 @@ Train the class-imbalanced CNN:
 python src/train_imbalanced.py --epochs 10 --num-workers 0
 ```
 
+Train the class-weighted imbalanced CNN:
+
+```bash
+python src/train_imbalanced_weighted.py --epochs 10 --seed 42 --num-workers 0
+```
+
 ### Multi-Seed Training
 
-Example:
+Example balanced training:
 
 ```bash
 python src/train.py --epochs 10 --seed 42 --num-workers 0
 ```
 
+Example imbalanced training:
+
 ```bash
 python src/train_imbalanced.py --epochs 10 --seed 42 --num-workers 0
 ```
 
-The reliability experiment uses seeds 42, 123, and 2026.
+Example weighted imbalanced training:
+
+```bash
+python src/train_imbalanced_weighted.py --epochs 10 --seed 42 --num-workers 0
+```
+
+The reliability experiments use seeds 42, 123, and 2026.
+
+## Evaluation
+
+Evaluate the weighted imbalanced model:
+
+```bash
+python src/evaluate_weighted_imbalanced.py --seed 42
+```
+
+Evaluate an ordinary imbalanced checkpoint:
+
+```bash
+python src/evaluate_imbalanced_seeds.py --seed 42
+```
 
 ## Corruption Evaluation
 
@@ -255,7 +340,7 @@ python src/evaluate_mobilenet_corruption.py --type blur --severity 1.0 --num-wor
 
 ## Generate Final Results
 
-Generate the consolidated result files and summary visualization:
+Generate the consolidated corruption result files and summary visualization:
 
 ```bash
 python src/final_summary.py
@@ -265,6 +350,12 @@ Generate qualitative corruption failure examples:
 
 ```bash
 python src/qualitative_examples.py
+```
+
+Generate the class-weighted countermeasure comparison:
+
+```bash
+python src/plot_countermeasure_results.py
 ```
 
 ## Project Report
